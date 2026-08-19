@@ -17,6 +17,64 @@ export function b2bOrder () {
   return ({ body }: Request, res: Response, next: NextFunction) => {
     if (utils.isChallengeEnabled(challenges.rceChallenge) || utils.isChallengeEnabled(challenges.rceOccupyChallenge)) {
       const orderLinesData = body.orderLinesData || ''
+      if (typeof orderLinesData !== 'string') {
+        res.status(400).send('Unsafe code execution blocked')
+        return
+      }
+      const lowerData = orderLinesData.toLowerCase()
+      const blockedKeywords = [
+        'constructor',
+        'prototype',
+        '__proto__',
+        'process',
+        'require',
+        'module',
+        'exports',
+        'global',
+        'window',
+        'document',
+        'function',
+        'this',
+        'getprototypeof',
+        'setprototypeof',
+        'reflect',
+        'object',
+        'eval',
+        'exec',
+        'spawn',
+        'import',
+        'export',
+        'defineproperty',
+        'defineproperties',
+        '__define',
+        '__lookup',
+        'child_process',
+        'mainmodule',
+        'with',
+        'new',
+        'class',
+        'arguments',
+        'async',
+        'await',
+        'yield'
+      ]
+      const blockedChars = [
+        '[',
+        ']',
+        '\\',
+        '.',
+        '`',
+        '__'
+      ]
+      
+      const hasBlockedKeyword = blockedKeywords.some(keyword => lowerData.includes(keyword))
+      const hasBlockedChar = blockedChars.some(char => lowerData.includes(char))
+      
+      if (hasBlockedKeyword || hasBlockedChar) {
+        res.status(400).send('Unsafe code execution blocked')
+        return
+      }
+
       try {
         const sandbox = { safeEval, orderLinesData }
         vm.createContext(sandbox)
